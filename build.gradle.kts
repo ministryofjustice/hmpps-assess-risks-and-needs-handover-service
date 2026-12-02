@@ -4,7 +4,7 @@ import org.springframework.boot.gradle.tasks.run.BootRun
 
 plugins {
   id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
-  kotlin("plugin.spring") version "2.4.21"
+  kotlin("plugin.spring") version "2.5.0"
 }
 
 ext["netty.version"] = "4.2.18.Final"
