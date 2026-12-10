@@ -1,16 +1,24 @@
 package uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.handover.controller
 
+import com.github.tomakehurst.wiremock.client.WireMock.aResponse
+import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.get
+import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
+import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.config.AppConfiguration
 import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.context.entity.HandoverContext
 import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.context.entity.Location
 import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.context.entity.SubjectDetails
+import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.context.service.GetHandoverContextResult
 import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.context.service.HandoverContextService
 import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.handlers.exceptions.ErrorResponse
 import uk.gov.justice.digital.hmpps.hmppsassessrisksandneedshandoverservice.handover.entity.HandoverToken
@@ -61,6 +69,50 @@ class HandoverControllerTest : IntegrationTestBase() {
 
       assertThat(response?.handoverLink).startsWith(appConfiguration.self.externalUrl)
       assertThat(response?.handoverSessionId).toString().isNotEmpty()
+    }
+
+    @Test
+    fun `should pass the assessment version to the coordinator and store the returned SAN assessment version`() {
+      val handoverRequest = TestUtils.createHandoverRequest().copy(oasysAssessmentPk = "998877", assessmentVersion = 5)
+      val sanAssessmentId = UUID.randomUUID()
+
+      WireMockExtension.wireMockServer.stubFor(
+        get(urlPathEqualTo("/oasys/998877/associations"))
+          .withQueryParam("assessmentVersion", equalTo("5"))
+          .willReturn(
+            aResponse()
+              .withHeader("Content-Type", "application/json")
+              .withBody(
+                """
+                {
+                  "sanAssessmentId": "$sanAssessmentId",
+                  "sanAssessmentVersion": 12
+                }
+                """.trimIndent(),
+              ),
+          ),
+      )
+
+      val response = webTestClient.post().uri(appConfiguration.self.endpoints.handover)
+        .bodyValue(handoverRequest)
+        .header("Content-Type", "application/json")
+        .header("Authorization", "Bearer ${jwtHelper.generateAuthToken()}")
+        .exchange()
+        .expectStatus().isOk
+        .expectBody(CreateHandoverLinkResponse::class.java)
+        .returnResult()
+        .responseBody!!
+
+      WireMockExtension.wireMockServer.verify(
+        getRequestedFor(urlPathEqualTo("/oasys/998877/associations"))
+          .withQueryParam("assessmentVersion", equalTo("5")),
+      )
+
+      val contextResult = handoverContextService.getContext(response.handoverSessionId)
+      assertThat(contextResult).isInstanceOf(GetHandoverContextResult.Success::class.java)
+      val assessmentContext = (contextResult as GetHandoverContextResult.Success).handoverContext.assessmentContext
+      assertThat(assessmentContext?.assessmentId).isEqualTo(sanAssessmentId)
+      assertThat(assessmentContext?.assessmentVersion).isEqualTo(12)
     }
 
     @Test
@@ -125,6 +177,74 @@ class HandoverControllerTest : IntegrationTestBase() {
         .exchange()
         .expectStatus().isFound
         .expectHeader().valueMatches("Location", "^https?://.*:[0-9]+/access-denied$")
+    }
+
+    @Test
+    fun `should cache and return maxUpliftVersion when maxUpliftVersion is sent in request`() {
+      val handoverRequest = TestUtils.createHandoverRequest().copy(maxUpliftVersion = "v1.0")
+
+      val postResponse = webTestClient.post().uri(appConfiguration.self.endpoints.handover)
+        .bodyValue(handoverRequest)
+        .header("Content-Type", "application/json")
+        .header("Authorization", "Bearer ${jwtHelper.generateAuthToken()}")
+        .exchange()
+        .expectStatus().isOk
+        .expectBody(CreateHandoverLinkResponse::class.java)
+        .returnResult()
+        .responseBody
+
+      val response = webTestClient.get().uri("${appConfiguration.self.endpoints.context}/${postResponse!!.handoverSessionId}")
+        .header("Authorization", "Bearer ${jwtHelper.generateAuthToken()}")
+        .exchange()
+        .expectStatus().isOk
+        .expectBody(HandoverContext::class.java)
+        .returnResult()
+        .responseBody
+
+      assertThat(response!!.maxUpliftVersion).isEqualTo("v1.0")
+    }
+
+    @Test
+    fun `should return null maxUpliftVersion when not sent in request`() {
+      val handoverRequest = TestUtils.createHandoverRequest()
+
+      val postResponse = webTestClient.post().uri(appConfiguration.self.endpoints.handover)
+        .bodyValue(handoverRequest)
+        .header("Content-Type", "application/json")
+        .header("Authorization", "Bearer ${jwtHelper.generateAuthToken()}")
+        .exchange()
+        .expectStatus().isOk
+        .expectBody(CreateHandoverLinkResponse::class.java)
+        .returnResult()
+        .responseBody
+
+      val response = webTestClient.get().uri("${appConfiguration.self.endpoints.context}/${postResponse!!.handoverSessionId}")
+        .header("Authorization", "Bearer ${jwtHelper.generateAuthToken()}")
+        .exchange()
+        .expectStatus().isOk
+        .expectBody(HandoverContext::class.java)
+        .returnResult()
+        .responseBody
+
+      assertThat(response!!.maxUpliftVersion).isNull()
+    }
+
+    @ParameterizedTest(name = "rejects maxUpliftVersion  \"{0}\"")
+    @ValueSource(strings = ["1.0", "v2", "V1.0", "v1.2.2", "v2.", "v.0", "2.0.1", "abc", "", " v1.0", "v123456789.0"])
+    fun `should return bad request when maxUpliftVersion format is invalid`(invalidVersion: String) {
+      val handoverRequest = TestUtils.createHandoverRequest().copy(maxUpliftVersion = invalidVersion)
+
+      val response = webTestClient.post().uri(appConfiguration.self.endpoints.handover)
+        .bodyValue(handoverRequest)
+        .header("Content-Type", "application/json")
+        .header("Authorization", "Bearer ${jwtHelper.generateAuthToken()}")
+        .exchange()
+        .expectStatus().isBadRequest
+        .expectBody(ErrorResponse::class.java)
+        .returnResult()
+        .responseBody
+
+      assertThat(response!!.userMessage).contains("maxUpliftVersion")
     }
   }
 
