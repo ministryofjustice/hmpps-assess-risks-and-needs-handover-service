@@ -3,10 +3,16 @@
   "extends": ["github>ministryofjustice/hmpps-renovate-config:jvm"],
   "prBodyTemplate": "{{{table}}}{{{notes}}}{{{warnings}}}{{{controls}}}",
   "prCreation": "immediate",
+  "enabledManagers": ["gradle", "gradle-wrapper", "dockerfile", "docker-compose", "helmv3", "helm-values", "github-actions", "pre-commit", "npm"],
   "dependencyDashboard": {
     "enabled": true
   },
   "packageRules": [
+    {
+      "description": "Wait 7 days before updating npm packages (matches the HMPPS node preset)",
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "7 days"
+    },
     {
       "description": "Group and automerge minor and patch updates",
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
