@@ -2,11 +2,12 @@
 # Per environment values which override defaults in hmpps-assess-risks-and-needs-handover-service/values.yaml
 
 generic-service:
-  replicaCount: 1
+  replicaCount: 2
   serviceAccountName: hmpps-arns-assessment-platform-service-account
 
   ingress:
     host: arns-handover-service-training.hmpps.service.justice.gov.uk
+    className: modsec-non-prod
     modsecurity_enabled: true
     modsecurity_audit_enabled: true
     modsecurity_snippet: |
