@@ -35,8 +35,8 @@ jobs:
       - run: java --version
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
-      - name: Run e2e tests
-        run: ./gradlew e2eTest
+      - name: Run integration tests
+        run: ./gradlew integrationTest
         env:
           AAP_CLIENT_ID: ${{ secrets.ARNS_ASSESSMENT_CLIENT_ID }}
           AAP_CLIENT_SECRET: ${{ secrets.ARNS_ASSESSMENT_CLIENT_SECRET }}
