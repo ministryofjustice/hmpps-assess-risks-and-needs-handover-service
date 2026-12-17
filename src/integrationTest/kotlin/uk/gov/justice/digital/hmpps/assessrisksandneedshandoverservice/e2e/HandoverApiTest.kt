@@ -118,8 +118,6 @@ class HandoverApiTest : IntegrationTestBase() {
       criminogenicNeedsData = criminogenicNeedsData,
     )
 
-    print(createHandoverLinkRequest)
-
     val handoverResponse = webTestClient.post().uri("/handover")
       .bodyValue(createHandoverLinkRequest)
       .accept(MediaType.APPLICATION_JSON)

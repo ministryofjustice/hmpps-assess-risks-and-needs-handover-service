@@ -1,9 +1,6 @@
 name: Integration Test
 
 on:
-  push:
-    branches:
-      - test/int-handover
   workflow_dispatch:
     inputs:
       environment:
