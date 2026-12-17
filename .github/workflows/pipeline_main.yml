@@ -36,7 +36,7 @@ jobs:
     needs:
       - validate
       - helm_lint
-      - e2e_test
+      - int_test
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/docker_build.yml@v2
     with:
       docker_registry: 'ghcr.io'

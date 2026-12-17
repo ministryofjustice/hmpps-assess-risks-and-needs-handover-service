@@ -7,6 +7,21 @@ plugins {
   kotlin("plugin.spring") version "2.5.0"
 }
 
+sourceSets {
+  create("integrationTest") {
+    compileClasspath += sourceSets["main"].output + sourceSets["test"].output
+    runtimeClasspath += sourceSets["main"].output + sourceSets["test"].output
+  }
+}
+
+configurations.named("integrationTestImplementation") {
+  extendsFrom(configurations.testImplementation.get())
+}
+
+configurations {
+  testImplementation { exclude(group = "org.junit.vintage") }
+}
+
 ext["tomcat.version"] = "11.0.29"
 
 dependencies {
@@ -53,6 +68,7 @@ dependencies {
   testImplementation("org.wiremock:wiremock-standalone:3.13.2")
   testImplementation("io.jsonwebtoken:jjwt-impl:0.13.0")
   testImplementation("io.jsonwebtoken:jjwt-jackson:0.13.0")
+  testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:2.5.0")
 }
 
 kotlin {
@@ -70,5 +86,40 @@ tasks {
     jvmArgs = listOf(
       "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005",
     )
+  }
+
+  test {
+    exclude("**/integration/**")
+    exclude("**/src/integrationTest/**")
+  }
+}
+
+tasks.register<Test>("integrationTest") {
+  description = "Runs integration tests."
+  group = "verification"
+
+  testClassesDirs = sourceSets["integrationTest"].output.classesDirs
+  classpath = sourceSets["integrationTest"].runtimeClasspath
+
+  // Optional: Force tests to run even if outputs haven't changed
+  outputs.upToDateWhen { false }
+
+  useJUnitPlatform {
+    providers.environmentVariable("TEST_TAG").orNull?.let { includeTags(it) }
+  }
+
+  testLogging {
+    showStandardStreams = true
+    events("passed", "skipped", "failed")
+
+    showExceptions = true
+    showCauses = true
+    showStackTraces = true
+  }
+}
+
+tasks.named("integrationTest") {
+  onlyIf {
+    !gradle.startParameter.taskNames.any { it.contains("koverHtmlReport") }
   }
 }
