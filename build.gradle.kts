@@ -89,7 +89,6 @@ tasks {
   }
 
   test {
-    exclude("**/integration/**")
     exclude("**/src/integrationTest/**")
   }
 }
