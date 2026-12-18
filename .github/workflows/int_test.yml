@@ -37,9 +37,9 @@ jobs:
         env:
           AAP_CLIENT_ID: ${{ secrets.ARNS_ASSESSMENT_CLIENT_ID }}
           AAP_CLIENT_SECRET: ${{ secrets.ARNS_ASSESSMENT_CLIENT_SECRET }}
-          HANDOVER_TEST_BASE_URL: ${{ fromJSON(vars.INT_TEST_DATA)[inputs.environment !='' && inputs.environment || 'dev'].handOverUrl }}
-          COORDINATOR_BASE_URL: ${{ fromJSON(vars.INT_TEST_DATA)[inputs.environment !='' && inputs.environment || 'dev'].coordinatorUrl }}
-          OASYS_RETURN_URL: ${{ fromJSON(vars.INT_TEST_DATA)[inputs.environment !='' && inputs.environment || 'dev'].oasysUrl }}
+          HANDOVER_TEST_BASE_URL: ${{ fromJSON(vars.INT_TEST_DATA)[inputs.environment !='' && inputs.environment || 'test'].handOverUrl }}
+          COORDINATOR_BASE_URL: ${{ fromJSON(vars.INT_TEST_DATA)[inputs.environment !='' && inputs.environment || 'test'].coordinatorUrl }}
+          OASYS_RETURN_URL: ${{ fromJSON(vars.INT_TEST_DATA)[inputs.environment !='' && inputs.environment || 'test'].oasysUrl }}
 
       - name: Upload test results
         if: '!cancelled()'
