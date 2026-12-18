@@ -54,6 +54,14 @@ jobs:
       environment: 'dev'
       app_version: '${{ needs.build_docker.outputs.app_version }}'
 
+  int_test_dev:
+    name: Integration tests (dev)
+    needs: deploy_dev
+    uses: ./.github/workflows/int_test.yml
+    secrets: inherit
+    with:
+      environment: 'dev'
+
   deploy_test:
     name: Deploy to the test environment
     needs:
@@ -77,6 +85,7 @@ jobs:
     needs:
       - build_docker
       - deploy_dev
+      - int_test_dev
       - deploy_test
       - int_test_test
     uses: ministryofjustice/hmpps-github-actions/.github/workflows/deploy_env.yml@v2
