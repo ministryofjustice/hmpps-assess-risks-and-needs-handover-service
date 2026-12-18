@@ -2,6 +2,7 @@ SHELL = '/bin/bash'
 DEV_COMPOSE_FILES = -f docker/docker-compose.yml -f docker/docker-compose.dev.yml
 TEST_COMPOSE_FILES = -f docker/docker-compose.yml -f docker/docker-compose.test.yml
 LOCAL_COMPOSE_FILES = -f docker/docker-compose.yml -f docker/docker-compose.local.yml
+INTEGRATION_TEST_COMPOSE_FILES = -f docker/docker-compose.integration.yml
 PROJECT_NAME = hmpps-assess-risks-and-needs
 
 export COMPOSE_PROJECT_NAME=${PROJECT_NAME}
@@ -53,6 +54,12 @@ test-up: ## Stands up a test environment.
 
 test-down: ## Stops and removes all of the test containers.
 	docker compose ${TEST_COMPOSE_FILES} -p ${PROJECT_NAME}-test down
+
+int-test-dev: ## Runs all end-to-end tests
+	docker compose ${INTEGRATION_TEST_COMPOSE_FILES} run --rm --env HANDOVER_TEST_BASE_URL="https://arns-handover-service-dev.hmpps.service.justice.gov.uk"  --env OASYS_RETURN_URL="https://t2.oasys.service.justice.gov.uk" --env COORDINATOR_BASE_URL="https://arns-coordinator-api-dev.hmpps.service.justice.gov.uk" int gradle integrationTest
+
+int-test-test: ## Runs on test environment
+	docker compose ${INTEGRATION_TEST_COMPOSE_FILES} run --rm --env HANDOVER_TEST_BASE_URL="https://arns-handover-service-test.hmpps.service.justice.gov.uk"  --env OASYS_RETURN_URL="https://t2-b.oasys.service.justice.gov.uk" --env COORDINATOR_BASE_URL="https://arns-coordinator-api-test.hmpps.service.justice.gov.uk" int gradle integrationTest
 
 e2e-ci: ## Run the end-to-end tests in a headless browser. Used in CI.
 	docker compose ${TEST_COMPOSE_FILES} -p ${PROJECT_NAME}-test run --rm playwright
