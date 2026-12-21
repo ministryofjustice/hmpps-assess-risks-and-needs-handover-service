@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.springframework.boot.gradle.tasks.run.BootRun
 
 plugins {
-  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.4"
+  id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.6"
   kotlin("plugin.spring") version "2.5.0"
 }
 
@@ -21,8 +21,6 @@ configurations.named("integrationTestImplementation") {
 configurations {
   testImplementation { exclude(group = "org.junit.vintage") }
 }
-
-ext["tomcat.version"] = "11.0.29"
 
 dependencies {
   implementation("uk.gov.justice.service.hmpps:hmpps-kotlin-spring-boot-starter:3.1.0")
@@ -46,7 +44,7 @@ dependencies {
   implementation("io.opentelemetry:opentelemetry-context:1.68.0")
 
   // Audit
-  implementation("uk.gov.justice.service.hmpps:hmpps-sqs-spring-boot-starter:7.6.0")
+  implementation("uk.gov.justice.service.hmpps:hmpps-sqs-spring-boot-starter:7.7.0")
 
   // OpenAPI dependencies
   implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
