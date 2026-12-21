@@ -129,4 +129,16 @@ class HandoverApiTest : IntegrationTestBase() {
     assertThat(handoverResponse).isNotNull
     assertThat(handoverResponse?.handoverLink).contains("/handover/")
   }
+
+  @Test
+  fun `get modsec not acceptable`() {
+    val errorResponse = webTestClient.post().uri("?q=<script>>alert(1)</script>")
+      .accept(MediaType.APPLICATION_JSON)
+      .exchange()
+      .expectStatus().isEqualTo(406)
+      .expectBody<String>()
+      .returnResult().responseBody
+
+    assertThat(errorResponse).contains("Not Acceptable")
+  }
 }
