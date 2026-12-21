@@ -37,7 +37,7 @@ jobs:
       image_tag: ${{ inputs.image_tag }}
   int_test:
     if: inputs.environment == 'dev' || inputs.environment == 'test'
-    needs: deploy_env
+    needs: deploy_to_env
     secrets: inherit
     uses: ./.github/workflows/int_test.yml
     with:
